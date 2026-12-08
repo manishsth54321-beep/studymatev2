@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:frontend/core/algorithms/greedy_scheduler.dart';
-import 'package:frontend/core/algorithms/min_heap_priority.dart';
-import 'package:frontend/core/algorithms/trie_search.dart';
-import 'package:frontend/models/assignment.dart';
+import 'package:studymate/core/algorithms/greedy_scheduler.dart';
+import 'package:studymate/core/algorithms/min_heap_priority.dart';
+import 'package:studymate/core/algorithms/trie_search.dart';
+import 'package:studymate/data/models/assignment.dart';
 
 void main() {
   final baseNow = DateTime(2026, 12, 1, 9, 0);

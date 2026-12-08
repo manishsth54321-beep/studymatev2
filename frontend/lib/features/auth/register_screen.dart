@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../services/api_service.dart';
+import '../../core/network/api_exception.dart';
+import '../../data/api_service.dart';
 
 /// Material 3 Registration screen for StudyMate.
 class RegisterScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      await widget.apiService.register(
+      await widget.apiService.auth.register(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,

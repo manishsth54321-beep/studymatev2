@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import '../../core/algorithms/min_heap_priority.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/ui_helpers.dart';
-import '../../models/assignment.dart';
-import '../../models/study_session.dart';
-import '../../models/subject.dart';
+import '../../data/models/assignment.dart';
+import '../../data/models/study_session.dart';
+import '../../data/models/subject.dart';
 
 /// StudyMate Dashboard showing:
 /// - #1 urgent task from [AssignmentMinHeap.peek()]

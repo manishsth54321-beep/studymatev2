@@ -1,17 +1,46 @@
-# frontend
+# StudyMate: Flutter app
 
-A new Flutter project.
+Material 3 Flutter app for the StudyMate backend. See the [root README](../README.md) for the overview.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+flutter run                                   # Android emulator -> http://10.0.2.2/studymate/api/v1
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10/studymate/api/v1   # real phone / other server
+flutter test                                  # algorithm unit tests
+```
 
-A few resources to get you started if this is your first Flutter project:
+## Folder structure (feature-first, layered)
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```
+lib/
+├── main.dart                 Entry point (bootstrap only)
+├── app/
+│   └── app.dart              Root MaterialApp + signed-in / signed-out switch
+├── core/                     Shared code with NO knowledge of StudyMate screens or data
+│   ├── algorithms/           Min-heap, Trie, Greedy scheduler (pure Dart, unit-tested)
+│   ├── config/               ApiConfig (base URL, endpoints, timeout)
+│   ├── network/              ApiClient (HTTP, headers, errors) and ApiException
+│   ├── services/             NotificationService
+│   ├── theme/                AppTheme
+│   └── utils/                UI helpers, date formats
+├── data/                     Everything that talks to the backend or storage
+│   ├── models/               Assignment, SubjectModel, StudySession, UserModel
+│   ├── repositories/         One class per resource: auth, subjects, assignments, study sessions
+│   ├── local/                SessionStore (token + user in SharedPreferences)
+│   └── api_service.dart      Single entry point handed to screens (apiService.subjects.getAll())
+└── features/                 One folder per screen / feature
+    ├── auth/                 login_screen, register_screen
+    ├── home/                 home_shell (bottom navigation + data loading)
+    ├── dashboard/
+    ├── subjects/
+    ├── assignments/
+    └── planner/
+test/core/algorithms/         Unit tests for the algorithms
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Dependency direction: `features -> data -> core`. `core` never imports from `data` or `features`.
+
+**Adding a feature** (e.g. notes): add `data/models/note.dart`, `data/repositories/note_repository.dart`
+(expose it in `data/api_service.dart`), then `features/notes/notes_screen.dart`.

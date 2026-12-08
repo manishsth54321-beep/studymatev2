@@ -5,9 +5,10 @@ import '../../core/algorithms/min_heap_priority.dart';
 import '../../core/algorithms/trie_search.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/ui_helpers.dart';
-import '../../models/assignment.dart';
-import '../../models/subject.dart';
-import '../../services/api_service.dart';
+import '../../data/models/assignment.dart';
+import '../../data/models/subject.dart';
+import '../../core/network/api_exception.dart';
+import '../../data/api_service.dart';
 
 /// Assignments management screen featuring:
 /// - [AssignmentTrie] O(L) prefix autocomplete search bar
@@ -389,7 +390,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                                 });
                                 try {
                                   if (existing == null) {
-                                    await widget.apiService.createAssignment(
+                                    await widget.apiService.assignments.create(
                                       subjectId: selectedSubjectId,
                                       title: titleCtrl.text,
                                       description: descCtrl.text,
@@ -399,7 +400,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                                       priority: selectedPriority,
                                     );
                                   } else {
-                                    await widget.apiService.updateAssignment(
+                                    await widget.apiService.assignments.update(
                                       id: existing.id,
                                       subjectId: selectedSubjectId,
                                       title: titleCtrl.text,
@@ -454,7 +455,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
   Future<void> _toggleCompleted(Assignment item) async {
     final nextStatus = item.isCompleted ? 'pending' : 'completed';
     try {
-      await widget.apiService.updateAssignment(
+      await widget.apiService.assignments.update(
         id: item.id,
         status: nextStatus,
       );
@@ -491,7 +492,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
 
     if (ok != true) return;
     try {
-      await widget.apiService.deleteAssignment(item.id);
+      await widget.apiService.assignments.delete(item.id);
       await widget.onChanged();
     } on ApiException catch (e) {
       if (!mounted) return;

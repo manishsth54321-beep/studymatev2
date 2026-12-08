@@ -2,7 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/assignment.dart';
+import '../../data/models/assignment.dart';
 
 /// Local notification manager for StudyMate 24-hour deadline reminders.
 class NotificationService {

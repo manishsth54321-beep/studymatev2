@@ -8,10 +8,11 @@ import '../../core/algorithms/greedy_scheduler.dart';
 import '../../core/algorithms/min_heap_priority.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/ui_helpers.dart';
-import '../../models/assignment.dart';
-import '../../models/study_session.dart';
-import '../../models/subject.dart';
-import '../../services/api_service.dart';
+import '../../data/models/assignment.dart';
+import '../../data/models/study_session.dart';
+import '../../data/models/subject.dart';
+import '../../core/network/api_exception.dart';
+import '../../data/api_service.dart';
 
 /// Smart Study Planner & Focus Timer screen combining:
 /// - Interactive Study Timer (Start / Pause / Reset / Save to `study_sessions`)
@@ -202,7 +203,7 @@ class _PlannerTimerScreenState extends State<PlannerTimerScreen> {
       final startedAt = _sessionStartedAt ??
           endedAt.subtract(Duration(minutes: confirmedMinutes));
 
-      await widget.apiService.createStudySession(
+      await widget.apiService.studySessions.create(
         subjectId: selectedAssignment?.subjectId ?? _selectedSubjectId,
         assignmentId: selectedAssignment?.id,
         title: selectedAssignment?.title ?? 'Focused Study Session',
@@ -236,7 +237,7 @@ class _PlannerTimerScreenState extends State<PlannerTimerScreen> {
 
   Future<void> _deleteSession(StudySession session) async {
     try {
-      await widget.apiService.deleteStudySession(session.id);
+      await widget.apiService.studySessions.delete(session.id);
       await widget.onSessionSaved();
     } on ApiException catch (e) {
       if (!mounted) return;

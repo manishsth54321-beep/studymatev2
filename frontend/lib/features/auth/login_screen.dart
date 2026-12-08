@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../services/api_service.dart';
+import '../../core/network/api_exception.dart';
+import '../../data/api_service.dart';
 import 'register_screen.dart';
 
 /// Material 3 Login screen for StudyMate.
@@ -44,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await widget.apiService.login(
+      await widget.apiService.auth.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/ui_helpers.dart';
-import '../../models/subject.dart';
-import '../../services/api_service.dart';
+import '../../data/models/subject.dart';
+import '../../core/network/api_exception.dart';
+import '../../data/api_service.dart';
 
 /// Subjects CRUD screen.
 class SubjectsScreen extends StatefulWidget {
@@ -187,14 +188,14 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                                 });
                                 try {
                                   if (existing == null) {
-                                    await widget.apiService.createSubject(
+                                    await widget.apiService.subjects.create(
                                       name: nameCtrl.text,
                                       code: codeCtrl.text,
                                       color: selectedColor,
                                       description: descCtrl.text,
                                     );
                                   } else {
-                                    await widget.apiService.updateSubject(
+                                    await widget.apiService.subjects.update(
                                       id: existing.id,
                                       name: nameCtrl.text,
                                       code: codeCtrl.text,
@@ -269,7 +270,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     if (confirmed != true) return;
 
     try {
-      await widget.apiService.deleteSubject(subject.id);
+      await widget.apiService.subjects.delete(subject.id);
       await widget.onChanged();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

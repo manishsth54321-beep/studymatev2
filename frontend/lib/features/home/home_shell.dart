@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
-import 'package:frontend/core/theme/app_theme.dart';
-import 'package:frontend/core/utils/ui_helpers.dart';
-import 'package:frontend/models/assignment.dart';
-import 'package:frontend/models/study_session.dart';
-import 'package:frontend/models/subject.dart';
-import 'package:frontend/screens/assignments/assignments_screen.dart';
-import 'package:frontend/screens/dashboard/dashboard_screen.dart';
-import 'package:frontend/screens/planner/planner_timer_screen.dart';
-import 'package:frontend/screens/subjects/subjects_screen.dart';
-import 'package:frontend/services/api_service.dart';
-import 'package:frontend/services/notification_service.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/ui_helpers.dart';
+import '../../data/models/assignment.dart';
+import '../../data/models/study_session.dart';
+import '../../data/models/subject.dart';
+import '../assignments/assignments_screen.dart';
+import '../dashboard/dashboard_screen.dart';
+import '../planner/planner_timer_screen.dart';
+import '../subjects/subjects_screen.dart';
+import '../../core/network/api_exception.dart';
+import '../../data/api_service.dart';
+import '../../core/services/notification_service.dart';
 
 /// Main authenticated application shell coordinating shared state across
 /// Dashboard, Assignments, Smart Planner & Timer, and Subjects tabs.
@@ -59,9 +60,9 @@ class _HomeShellState extends State<HomeShell> {
 
     try {
       final results = await Future.wait([
-        widget.apiService.getSubjects(),
-        widget.apiService.getAssignments(),
-        widget.apiService.getStudySessions(),
+        widget.apiService.subjects.getAll(),
+        widget.apiService.assignments.getAll(),
+        widget.apiService.studySessions.getAll(),
       ]);
 
       if (!mounted) return;
@@ -94,7 +95,7 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _markAssignmentCompleted(Assignment assignment) async {
     try {
-      await widget.apiService.updateAssignment(
+      await widget.apiService.assignments.update(
         id: assignment.id,
         status: 'completed',
       );
@@ -168,7 +169,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _logout() async {
-    await widget.apiService.logout();
+    await widget.apiService.auth.logout();
     if (!mounted) return;
     widget.onSignedOut();
   }
