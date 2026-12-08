@@ -29,7 +29,7 @@ enum UrgencyLevel {
 /// Heap ordering invariant:
 /// For every node `i` with children `2*i + 1` and `2*i + 2`,
 /// `_hasHigherPriority(heap[i], heap[child])` holds true:
-///   1. Smaller [UrgencyLevel.index] (OVERDUE < HIGH < MEDIUM < LOW)
+///   1. Overdue tasks first (`dueDate != null && dueDate.isBefore(referenceTime)`)
 ///   2. Earlier `dueDate` (Earliest Deadline First; null due dates come last)
 ///   3. Larger `estimatedHours` (heavier tasks surface earlier among ties)
 ///   4. Smaller `id` (deterministic tie-breaker)
@@ -212,14 +212,15 @@ class AssignmentMinHeap {
   }
 
   bool _hasHigherPriority(Assignment a, Assignment b) {
-    final urgencyA = computeUrgency(a, now: _referenceTime).index;
-    final urgencyB = computeUrgency(b, now: _referenceTime).index;
-    if (urgencyA != urgencyB) {
-      return urgencyA < urgencyB;
-    }
-
     final dueA = a.dueDate;
     final dueB = b.dueDate;
+
+    final overdueA = dueA != null && dueA.isBefore(_referenceTime);
+    final overdueB = dueB != null && dueB.isBefore(_referenceTime);
+    if (overdueA != overdueB) {
+      return overdueA;
+    }
+
     if (dueA != null && dueB != null) {
       final cmp = dueA.compareTo(dueB);
       if (cmp != 0) return cmp < 0;

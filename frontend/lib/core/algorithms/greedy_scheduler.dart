@@ -20,21 +20,40 @@ class StudyBlock {
   double get durationHours => durationMinutes / 60.0;
 }
 
+/// Represents an assignment flagged as at-risk because it is overdue or
+/// cannot fit all required study hours before its `dueDate`.
+class AtRiskAssignment {
+  final Assignment assignment;
+  final double unscheduledHours;
+  final bool isOverdue;
+
+  const AtRiskAssignment({
+    required this.assignment,
+    required this.unscheduledHours,
+    required this.isOverdue,
+  });
+}
+
 /// Output of the [GreedyStudyPlanner] containing all scheduled non-overlapping
-/// intervals plus any remaining hours that could not fit before a task's deadline.
+/// intervals, any unscheduled hours, and the flagged at-risk assignments.
 class ScheduleResult {
   final List<StudyBlock> blocks;
   final Map<int, double> unscheduledHoursByAssignmentId;
+  final List<AtRiskAssignment> atRiskAssignments;
 
   const ScheduleResult({
     required this.blocks,
     required this.unscheduledHoursByAssignmentId,
+    this.atRiskAssignments = const [],
   });
 
   double get totalScheduledHours =>
       blocks.fold<double>(0.0, (sum, block) => sum + block.durationHours);
 
   bool get hasUnscheduledWork => unscheduledHoursByAssignmentId.isNotEmpty;
+
+  bool isAtRisk(int assignmentId) =>
+      unscheduledHoursByAssignmentId.containsKey(assignmentId);
 }
 
 /// Pure Dart Greedy Study-Slot Interval Scheduler.
@@ -136,6 +155,7 @@ class GreedyStudyPlanner {
 
     final blocks = <StudyBlock>[];
     final unscheduled = <int, double>{};
+    final atRisk = <AtRiskAssignment>[];
     final maxBlockMinutes = (maxBlockHours * 60).round().clamp(30, 240).toInt();
 
     // Step 3: Greedily allocate intervals into earliest non-overlapping slots
@@ -193,8 +213,18 @@ class GreedyStudyPlanner {
       }
 
       if (remainingMinutes > 0) {
-        unscheduled[task.id] =
+        final unscheduledHours =
             double.parse((remainingMinutes / 60.0).toStringAsFixed(2));
+        unscheduled[task.id] = unscheduledHours;
+        final overdue =
+            task.dueDate != null && !task.dueDate!.isAfter(now);
+        atRisk.add(
+          AtRiskAssignment(
+            assignment: task,
+            unscheduledHours: unscheduledHours,
+            isOverdue: overdue,
+          ),
+        );
       }
     }
 
@@ -204,6 +234,7 @@ class GreedyStudyPlanner {
     return ScheduleResult(
       blocks: blocks,
       unscheduledHoursByAssignmentId: unscheduled,
+      atRiskAssignments: atRisk,
     );
   }
 

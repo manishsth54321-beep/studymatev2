@@ -3,14 +3,7 @@ class ApiConfig {
   ApiConfig._();
 
   /// Base URL pointing to the local XAMPP/Apache PHP API from Android Emulator.
-static const String baseUrl = 'http://127.0.0';
-
-
-
-
-
-
-  // Authentication endpoints
+  static const String baseUrl = 'http://10.0.2.2/studymate/api';  // Authentication endpoints
   static const String login = '$baseUrl/auth/login.php';
   static const String register = '$baseUrl/auth/register.php';
 

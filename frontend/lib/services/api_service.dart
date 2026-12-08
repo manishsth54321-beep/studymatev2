@@ -34,6 +34,7 @@ class AuthSession {
 /// HTTP client and token session manager for the StudyMate PHP API.
 class ApiService {
   static const _tokenKey = 'studymate_api_token';
+  static const _userIdKey = 'studymate_user_id';
   static const _userKey = 'studymate_user_json';
 
   static final DateFormat _mysqlDateTimeFormat = DateFormat('yyyy-MM-dd HH:mm:ss');
@@ -72,6 +73,7 @@ class ApiService {
     _currentUser = user;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
+    await prefs.setInt(_userIdKey, user.id);
     await prefs.setString(_userKey, jsonEncode(user.toJson()));
   }
 
@@ -80,6 +82,7 @@ class ApiService {
     _currentUser = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
+    await prefs.remove(_userIdKey);
     await prefs.remove(_userKey);
   }
 

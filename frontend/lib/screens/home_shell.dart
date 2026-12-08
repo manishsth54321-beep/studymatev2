@@ -317,6 +317,7 @@ class _HomeShellState extends State<HomeShell> {
       children: [
         DashboardScreen(
           userName: widget.apiService.currentUser?.name ?? 'Student',
+          subjects: _subjects,
           assignments: _assignments,
           studySessions: _studySessions,
           onRefresh: _loadAllData,
