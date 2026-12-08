@@ -1,0 +1,700 @@
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/algorithms/min_heap_priority.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/ui_helpers.dart';
+import '../../models/assignment.dart';
+import '../../models/study_session.dart';
+
+/// StudyMate Dashboard showing:
+/// - #1 urgent task from [AssignmentMinHeap.peek()]
+/// - Assignment completion progress bar
+/// - [fl_chart] weekly study hours bar chart
+/// - 48-hour upcoming deadlines
+class DashboardScreen extends StatelessWidget {
+  final String userName;
+  final List<Assignment> assignments;
+  final List<StudySession> studySessions;
+  final Future<void> Function() onRefresh;
+  final void Function(Assignment assignment) onStartTimerForAssignment;
+  final Future<void> Function(Assignment assignment) onMarkCompleted;
+  final VoidCallback onOpenAssignments;
+
+  const DashboardScreen({
+    super.key,
+    required this.userName,
+    required this.assignments,
+    required this.studySessions,
+    required this.onRefresh,
+    required this.onStartTimerForAssignment,
+    required this.onMarkCompleted,
+    required this.onOpenAssignments,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+
+    // Build Binary Min-Heap of incomplete assignments for O(1) peek().
+    final heap = AssignmentMinHeap(referenceTime: now);
+    heap.buildHeap(assignments, excludeCompleted: true, referenceTime: now);
+    final topUrgent = heap.peek();
+    final sortedActive = heap.toSortedList();
+
+    // Completion progress stats
+    final totalCount = assignments.length;
+    final completedCount = assignments.where((a) => a.isCompleted).length;
+    final completionRate = totalCount == 0 ? 0.0 : completedCount / totalCount;
+
+    // 48-hour upcoming deadlines (plus overdue tasks so nothing slips)
+    final cutoff48h = now.add(const Duration(hours: 48));
+    final upcoming48h = sortedActive.where((a) {
+      if (a.dueDate == null) return false;
+      return !a.dueDate!.isAfter(cutoff48h);
+    }).toList();
+
+    return RefreshIndicator(
+      color: AppTheme.warmAmber,
+      onRefresh: onRefresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          _buildGreetingBanner(userName, sortedActive.length, upcoming48h.length),
+          const SizedBox(height: 16),
+          _buildTopUrgentCard(context, topUrgent, now),
+          const SizedBox(height: 16),
+          _buildCompletionCard(completedCount, totalCount, completionRate),
+          const SizedBox(height: 16),
+          _buildStudyHoursChartCard(now),
+          const SizedBox(height: 16),
+          _build48HourDeadlinesSection(upcoming48h, now),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGreetingBanner(
+    String name,
+    int activeCount,
+    int urgent48hCount,
+  ) {
+    final firstName = name.trim().isEmpty ? 'Student' : name.trim().split(' ').first;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.deepNavy, Color(0xFF334155)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hello, $firstName',
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  activeCount == 0
+                      ? 'All caught up! Add an assignment to plan ahead.'
+                      : '$activeCount active tasks • $urgent48hCount due within 48h',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFFCBD5E1),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.warmAmber.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.bolt_rounded,
+              color: AppTheme.warmAmber,
+              size: 28,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopUrgentCard(
+    BuildContext context,
+    Assignment? topUrgent,
+    DateTime now,
+  ) {
+    if (topUrgent == null) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD1FAE5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: AppTheme.lowEmerald,
+                ),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '#1 Urgent Task',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textMuted,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'No pending assignments right now.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.deepNavy,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final urgency = AssignmentMinHeap.computeUrgency(topUrgent, now: now);
+    final subjectColor = parseHexColor(topUrgent.subjectColor);
+
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: urgencyColor(urgency).withValues(alpha: 0.45),
+          width: 1.5,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.priority_high_rounded,
+                  size: 18,
+                  color: AppTheme.warmAmber,
+                ),
+                const SizedBox(width: 6),
+                const Text(
+                  '#1 URGENT TASK (MIN-HEAP PEEK)',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.warmAmber,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                const Spacer(),
+                UrgencyBadge(level: urgency),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              topUrgent.title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.deepNavy,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (topUrgent.subjectName != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: subjectColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      topUrgent.subjectName!,
+                      style: TextStyle(
+                        color: subjectColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 15,
+                      color: AppTheme.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      formatRelativeDeadline(topUrgent.dueDate, now: now),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: urgency == UrgencyLevel.overdue
+                            ? AppTheme.overdueRed
+                            : AppTheme.deepNavy,
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.hourglass_bottom_rounded,
+                      size: 15,
+                      color: AppTheme.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${topUrgent.estimatedHours.toStringAsFixed(1)}h est.',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => onStartTimerForAssignment(topUrgent),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: const Text('Focus Timer'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: () => onMarkCompleted(topUrgent),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.deepNavy,
+                    side: const BorderSide(color: AppTheme.borderLight),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Done'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompletionCard(
+    int completed,
+    int total,
+    double rate,
+  ) {
+    final pct = (rate * 100).round();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Assignment Completion',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.deepNavy,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$pct%',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.warmAmber,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: rate,
+                minHeight: 10,
+                backgroundColor: const Color(0xFFE2E8F0),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  AppTheme.warmAmber,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$completed of $total assignments completed',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppTheme.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStudyHoursChartCard(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final days = List<DateTime>.generate(
+      7,
+      (i) => today.subtract(Duration(days: 6 - i)),
+    );
+
+    final hoursByDay = <String, double>{};
+    for (final day in days) {
+      hoursByDay[DateFormat('yyyy-MM-dd').format(day)] = 0.0;
+    }
+
+    for (final session in studySessions) {
+      final key = DateFormat('yyyy-MM-dd').format(session.startedAt);
+      if (hoursByDay.containsKey(key)) {
+        hoursByDay[key] =
+            hoursByDay[key]! + (session.durationMinutes / 60.0);
+      }
+    }
+
+    final values = days
+        .map((d) => hoursByDay[DateFormat('yyyy-MM-dd').format(d)] ?? 0.0)
+        .toList();
+    final totalWeekHours = values.fold<double>(0.0, (a, b) => a + b);
+    final maxObserved = values.fold<double>(0.0, math.max);
+    final maxY = math.max(2.0, (maxObserved * 1.25).ceilToDouble());
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Study Hours (Last 7 Days)',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.deepNavy,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Logged from Study Timer sessions',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.amberSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${totalWeekHours.toStringAsFixed(1)}h total',
+                    style: const TextStyle(
+                      color: AppTheme.warmAmber,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 190,
+              child: BarChart(
+                BarChartData(
+                  maxY: maxY,
+                  alignment: BarChartAlignment.spaceAround,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: math.max(1.0, maxY / 4),
+                    getDrawingHorizontalLine: (_) => const FlLine(
+                      color: AppTheme.borderLight,
+                      strokeWidth: 1,
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => AppTheme.deepNavy,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final label = DateFormat('EEE').format(days[group.x]);
+                        return BarTooltipItem(
+                          '$label\n${rod.toY.toStringAsFixed(1)} hrs',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 34,
+                        interval: math.max(1.0, maxY / 4),
+                        getTitlesWidget: (value, meta) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: Text(
+                            '${value.toStringAsFixed(0)}h',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 28,
+                        getTitlesWidget: (value, meta) {
+                          final idx = value.toInt();
+                          if (idx < 0 || idx >= days.length) {
+                            return const SizedBox.shrink();
+                          }
+                          final isToday = idx == days.length - 1;
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              DateFormat('E').format(days[idx]).substring(0, 2),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isToday
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                                color: isToday
+                                    ? AppTheme.warmAmber
+                                    : AppTheme.textMuted,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barGroups: List.generate(days.length, (i) {
+                    final hours = values[i];
+                    final isToday = i == days.length - 1;
+                    return BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: hours,
+                          width: 20,
+                          color: isToday
+                              ? AppTheme.warmAmber
+                              : AppTheme.deepNavy,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(6),
+                          ),
+                          backDrawRodData: BackgroundBarChartRodData(
+                            show: true,
+                            toY: maxY,
+                            color: const Color(0xFFF1F5F9),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _build48HourDeadlinesSection(
+    List<Assignment> upcoming48h,
+    DateTime now,
+  ) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.alarm_rounded,
+                  color: AppTheme.warmAmber,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    '48-Hour Upcoming Deadlines',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.deepNavy,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onOpenAssignments,
+                  child: const Text('View All'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (upcoming48h.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'No assignments due in the next 48 hours.',
+                  style: TextStyle(color: AppTheme.textMuted),
+                ),
+              )
+            else
+              ...upcoming48h.map((task) {
+                final urgency =
+                    AssignmentMinHeap.computeUrgency(task, now: now);
+                final subjectColor = parseHexColor(task.subjectColor);
+                return Container(
+                  margin: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.backgroundLight,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.borderLight),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: subjectColor,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              task.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.deepNavy,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${task.subjectName ?? 'Subject'} • ${formatRelativeDeadline(task.dueDate, now: now)}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: urgency == UrgencyLevel.overdue
+                                    ? AppTheme.overdueRed
+                                    : AppTheme.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      UrgencyBadge(level: urgency),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
+}
