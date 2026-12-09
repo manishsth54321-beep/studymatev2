@@ -9,7 +9,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_PASS:-studymate_dev}
       MYSQL_DATABASE: studymate_db
     ports:
-      - "3306:3306"
+      - "3307:3306"   # host port 3307 so it never clashes with XAMPP/local MySQL on 3306
     volumes:
       - db_data:/var/lib/mysql
       - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
