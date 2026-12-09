@@ -7,10 +7,11 @@
 class ApiConfig {
   ApiConfig._();
 
-  /// Default: Android emulator -> XAMPP on the host machine (10.0.2.2 = host localhost).
+  /// Default: Android emulator -> Docker backend on the host machine (10.0.2.2 = host localhost, port 8080).
+  /// XAMPP instead? Run with --dart-define=API_BASE_URL=http://10.0.2.2/studymate/api/v1
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2/studymate/api/v1',
+    defaultValue: 'http://10.0.2.2:8080/api/v1',
   );
 
   // Authentication

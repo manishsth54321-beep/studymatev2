@@ -15,12 +15,12 @@ studymate/
 
 ## Quick start
 
-1. Start the backend (XAMPP or `php -S`) and import `backend/database/schema.sql`. Copy `backend/.env.example` to `backend/.env` and set `JWT_SECRET`.
-2. Check `http://localhost/studymate/api/v1/health` returns `"status":"ok"`.
+1. Copy `backend/.env.example` to `backend/.env` and set `JWT_SECRET`. Then `cd backend && docker compose up -d --build` (or use XAMPP / `php -S`, see `backend/README.md`).
+2. Check `http://localhost:8080/api/v1/health` returns `"status":"ok"`.
 3. In `frontend/`: `flutter pub get`, then `flutter run`.
 
 Real phone instead of the emulator:
-`flutter run --dart-define=API_BASE_URL=http://<your-pc-ip>/studymate/api/v1`
+`flutter run --dart-define=API_BASE_URL=http://<your-pc-ip>:8080/api/v1`
 
 ## What the app does
 

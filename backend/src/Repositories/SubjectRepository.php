@@ -65,6 +65,7 @@ final class SubjectRepository extends Repository
     private function map(array $row): array
     {
         return [
+            'id'                  => (int) $row['subject_id'],
             'subject_id'          => (int) $row['subject_id'],
             'user_id'             => (int) $row['user_id'],
             'name'                => $row['name'],

@@ -98,6 +98,7 @@ final class AssignmentRepository extends Repository
     private function map(array $row): array
     {
         return [
+            'id'              => (int) $row['assignment_id'],
             'assignment_id'   => (int) $row['assignment_id'],
             'user_id'         => (int) $row['user_id'],
             'subject_id'      => (int) $row['subject_id'],

@@ -6,8 +6,9 @@ Material 3 Flutter app for the StudyMate backend. See the [root README](../READM
 
 ```bash
 flutter pub get
-flutter run                                   # Android emulator -> http://10.0.2.2/studymate/api/v1
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10/studymate/api/v1   # real phone / other server
+flutter run                                   # Android emulator -> Docker backend http://10.0.2.2:8080/api/v1
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2/studymate/api/v1      # XAMPP backend instead
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080/api/v1       # real phone (use your PC's IP)
 flutter test                                  # algorithm unit tests
 ```
 

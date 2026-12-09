@@ -80,7 +80,7 @@ final class AuthController
             'message' => $message,
             'user_id' => $userId,
             'token'   => Jwt::issue($userId, $name, $email),
-            'user'    => ['user_id' => $userId, 'name' => $name, 'email' => $email],
+            'user'    => ['id' => $userId, 'user_id' => $userId, 'name' => $name, 'email' => $email],
         ];
     }
 }
