@@ -447,9 +447,14 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
       },
     );
 
-    titleCtrl.dispose();
-    descCtrl.dispose();
-    hoursCtrl.dispose();
+    // showModalBottomSheet/showDialog return as soon as the route is popped, while it is
+    // still animating out. Dispose after the animation so the TextFields never use a
+    // disposed controller (that caused the red "_dependents.isEmpty" screen).
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      titleCtrl.dispose();
+      descCtrl.dispose();
+      hoursCtrl.dispose();
+    });
   }
 
   Future<void> _toggleCompleted(Assignment item) async {

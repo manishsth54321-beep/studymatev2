@@ -238,9 +238,14 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
       },
     );
 
-    nameCtrl.dispose();
-    codeCtrl.dispose();
-    descCtrl.dispose();
+    // showModalBottomSheet/showDialog return as soon as the route is popped, while it is
+    // still animating out. Dispose after the animation so the TextFields never use a
+    // disposed controller (that caused the red "_dependents.isEmpty" screen).
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      nameCtrl.dispose();
+      codeCtrl.dispose();
+      descCtrl.dispose();
+    });
   }
 
   Future<void> _confirmDelete(SubjectModel subject) async {
