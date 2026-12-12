@@ -1,4 +1,4 @@
-import '../../models/assignment.dart';
+import '../../data/models/assignment.dart';
 
 /// Priority tiers derived from Earliest Deadline First (EDF) urgency rules.
 enum UrgencyLevel {

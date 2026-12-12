@@ -1,0 +1,12 @@
+# Lets you copy the whole /backend folder into XAMPP's htdocs (e.g. htdocs/studymate)
+# and still call  http://localhost/studymate/api/v1/...
+# Only /public is reachable; src/, config/, .env etc. are never served.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteRule ^$ public/ [L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

@@ -1,16 +1,33 @@
+# MySQL + PHP API for local development.
+#   JWT_SECRET=$(php -r "echo bin2hex(random_bytes(32));") docker compose up --build
+# API:  http://localhost:8080/api/v1/health      (Android emulator: http://10.0.2.2:8080/api/v1)
 services:
-  postgres:
-    image: postgres:16
-    container_name: postgres_db
+  db:
+    image: mysql:8.0
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: changeme123
-      POSTGRES_DB: mydb
+      MYSQL_ROOT_PASSWORD: ${DB_PASS:-studymate_dev}
+      MYSQL_DATABASE: studymate_db
     ports:
-      - "5432:5432"
+      - "3307:3306"   # host port 3307 so it never clashes with XAMPP/local MySQL on 3306
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: studymate_db
+      DB_USER: root
+      DB_PASS: ${DB_PASS:-studymate_dev}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET before starting}
+      APP_DEBUG: ${APP_DEBUG:-false}
+    ports:
+      - "8080:80"
 
 volumes:
-  pgdata:
+  db_data:

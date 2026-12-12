@@ -1,4 +1,4 @@
-import '../../models/assignment.dart';
+import '../../data/models/assignment.dart';
 import 'min_heap_priority.dart';
 
 /// Represents a single non-overlapping study interval allocated on a specific day.

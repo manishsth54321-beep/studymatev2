@@ -1,4 +1,4 @@
-import '../../models/assignment.dart';
+import '../../data/models/assignment.dart';
 
 /// Node in the Prefix Tree (Trie) storing character transitions and
 /// matching assignment IDs for rapid subtree collection.
