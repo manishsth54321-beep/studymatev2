@@ -1,6 +1,6 @@
-# MySQL + PHP API for local development.
-#   JWT_SECRET=$(php -r "echo bin2hex(random_bytes(32));") docker compose up --build
-# API:  http://localhost:8080/api/v1/health      (Android emulator: http://10.0.2.2:8080/api/v1)
+# MySQL + PHP API (+ phpMyAdmin) for local development.
+# API:        http://localhost:8080/api/v1/health   (Android emulator: http://10.0.2.2:8080/api/v1)
+# phpMyAdmin: http://localhost:8081
 services:
   db:
     image: mysql:8.0
@@ -28,6 +28,18 @@ services:
       APP_DEBUG: ${APP_DEBUG:-false}
     ports:
       - "8080:80"
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_PASS:-studymate_dev}
+    ports:
+      - "8081:80"
 
 volumes:
   db_data:
